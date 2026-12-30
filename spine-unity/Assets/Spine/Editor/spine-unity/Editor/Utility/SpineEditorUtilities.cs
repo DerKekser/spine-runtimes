@@ -54,6 +54,10 @@
 #define HAS_ON_POSTPROCESS_PREFAB
 #endif
 
+#if UNITY_6000_4_OR_NEWER
+#define USES_ENTITY_ID_DROP_HANDLER
+#endif
+
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -203,7 +207,10 @@ namespace Spine.Unity.Editor {
 			SceneView.onSceneGUIDelegate += DragAndDropInstantiation.SceneViewDragAndDrop;
 #endif
 
-#if UNITY_2021_2_OR_NEWER
+#if USES_ENTITY_ID_DROP_HANDLER
+			DragAndDrop.RemoveDropHandlerV2(HierarchyHandler.HandleDragAndDrop);
+			DragAndDrop.AddDropHandlerV2(HierarchyHandler.HandleDragAndDrop);
+#elif UNITY_2021_2_OR_NEWER
 			DragAndDrop.RemoveDropHandler(HierarchyHandler.HandleDragAndDrop);
 			DragAndDrop.AddDropHandler(HierarchyHandler.HandleDragAndDrop);
 #else
@@ -460,7 +467,11 @@ namespace Spine.Unity.Editor {
 			}
 
 #if UNITY_2021_2_OR_NEWER
+#if USES_ENTITY_ID_DROP_HANDLER
+			internal static DragAndDropVisualMode HandleDragAndDrop (EntityId dropTargetEntityId, HierarchyDropFlags dropMode, Transform parentForDraggedObjects, bool perform) {
+#else
 			internal static DragAndDropVisualMode HandleDragAndDrop (int dropTargetInstanceID, HierarchyDropFlags dropMode, Transform parentForDraggedObjects, bool perform) {
+#endif
 				SkeletonDataAsset skeletonDataAsset = DragAndDrop.objectReferences.Length == 0 ? null :
 					DragAndDrop.objectReferences[0] as SkeletonDataAsset;
 				if (skeletonDataAsset == null)
@@ -468,7 +479,11 @@ namespace Spine.Unity.Editor {
 				if (!perform)
 					return DragAndDropVisualMode.Copy;
 
+#if USES_ENTITY_ID_DROP_HANDLER
+				GameObject dropTargetObject = UnityEditor.EditorUtility.EntityIdToObject(dropTargetEntityId) as GameObject;
+#else
 				GameObject dropTargetObject = UnityEditor.EditorUtility.InstanceIDToObject(dropTargetInstanceID) as GameObject;
+#endif
 				Transform dropTarget = dropTargetObject != null ? dropTargetObject.transform : null;
 				Transform parent = dropTarget;
 				int siblingIndex = 0;
